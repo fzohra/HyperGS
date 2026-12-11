@@ -1,5 +1,9 @@
 # HyperGS: Fast and Generalizable Gaussian Video Representation
 
+**AAAI 2027** · [Paper (arXiv)](https://arxiv.org/abs/2607.11500) · [PDF](https://arxiv.org/pdf/2607.11500) · [Model Zoo](MODEL_ZOO.md)
+
+*Fatimah Zohra, Chen Zhao, Shuming Liu, Yahya Al Malallah, Bernard Ghanem*
+
 A transformer based feed-forward network (`hypernet_gaussian_v3`) that predicts per-frame 2D Gaussian
 representations of a video clip in a single forward pass.
 Rendering uses a self-contained, customized, batched 2D Gaussian rasterizer
@@ -259,6 +263,19 @@ python eval_quant_vecchia.py \
     --bits 6 --covariates full --neighbors 8 --groups 16 --ordering maxmin \
     --max-videos 256 --verify-baseline \
     --output results_vecchia/k400_6bit_cov_full.json
+```
+
+## Citation
+
+If you find HyperGS useful in your research, please cite our paper ([arXiv:2607.11500](https://arxiv.org/abs/2607.11500)):
+
+```bibtex
+@inproceedings{zohra2027hypergs,
+  title     = {HyperGS: Fast and Generalizable Gaussian Video Representation},
+  author    = {Zohra, Fatimah and Zhao, Chen and Liu, Shuming and Al Malallah, Yahya and Ghanem, Bernard},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}
 ```
 
 ## Acknowledgements
