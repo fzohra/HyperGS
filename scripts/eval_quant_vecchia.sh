@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash --login
 # NOTE (new users): Adjust the SLURM directives below (constraint, cpus-per-task,
 # mem, and log paths) for your cluster, or run locally via `bash scripts/eval_quant_vecchia.sh`.
 # Both A100 (`--constraint=a100`) and V100 (`--constraint=v100`) GPUs are supported.
@@ -52,6 +52,17 @@ COV="${COV:-full}"
 REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 cd "${REPO_ROOT}"
 mkdir -p logs
+
+# NOTE (new users): Set CONDA_ENV if you named your conda environment something other than "gihnerv".
+CONDA_ENV="${CONDA_ENV:-gihnerv}"
+if [ "${CONDA_DEFAULT_ENV:-}" != "${CONDA_ENV}" ] && command -v conda >/dev/null 2>&1; then
+    eval "$(conda shell.bash hook)"
+    conda activate "${CONDA_ENV}"
+fi
+if command -v module >/dev/null 2>&1; then
+    module load gcc/11.3.0 2>/dev/null || true
+    module load cuda/12.4.1 2>/dev/null || true
+fi
 
 if [ ! -f "${CKPT}" ]; then
     echo "ERROR: checkpoint not found: ${CKPT}" >&2

@@ -1,7 +1,7 @@
 # HyperGS: Fast and Generalizable Gaussian Video Representation
 
-A transformer hypernetwork (`hypernet_gaussian_v3`) that predicts per-frame 2D Gaussian
-representations of a video clip in a single forward pass (no per-video optimization).
+A transformer based feed-forward network (`hypernet_gaussian_v3`) that predicts per-frame 2D Gaussian
+representations of a video clip in a single forward pass.
 Rendering uses a self-contained, customized, batched 2D Gaussian rasterizer
 (`custom_gsplat/gsplat/`).
 
@@ -20,7 +20,7 @@ This release provides everything needed to:
 | `eval_video.py` | Unified evaluation for `k400`, `ssv2`, `ucf101`, `davis`, `uvg` (256×256, `--render_size`, `--patch_grid`, LPIPS/rFID/temporal metrics) |
 | `run_eval.py` | Distributed dataset evaluator using `cfgs/eval/*.yaml` overrides |
 | `eval_quant_vecchia.py` | Post-training quantization (4/6/8-bit residual coding) with Vecchia covariate ANS entropy coding |
-| `scripts/train.sh` | Single-node / SLURM launcher to train any `N=` Gaussian model |
+| `scripts/train.sh` | 4-node × 1-GPU SLURM launcher to train any `N=` Gaussian model |
 | `scripts/eval.sh` | Single-node / SLURM launcher to evaluate on `k400`, `ssv2`, `ucf101`, `davis`, `uvg` |
 | `scripts/eval_quant_vecchia.sh` | Single-node / SLURM launcher for 4/6/8-bit Vecchia covariate quantization |
 | `scripts/download_davis_fullres.sh` | Helper to download DAVIS 2017 / 2016 full-resolution frames |
@@ -29,6 +29,14 @@ This release provides everything needed to:
 | `cfgs/` | 6 primary training configs (`N ∈ {250, 500, 750, 1000, 2000, 3000}`) and dataset eval configs in `cfgs/eval/` |
 | `datasets/annotations/` | Train/val/test split CSVs for K400, SSv2, UCF-101, DAVIS, and UVG |
 | `tools/remap_annotation_paths.py` | Rewrite dataset path prefixes in annotation CSVs for your machine |
+
+## Quickstart (Reproducing Paper Results)
+
+1. **Create the conda environment** (`gihnerv.yaml`) and **build `custom_gsplat/gsplat`** in place (see [Environment](#environment)).
+2. **Remap the dataset CSV prefixes** under `datasets/annotations/` to your local dataset directories using `tools/remap_annotation_paths.py` (see [Data](#data)).
+3. **Train from scratch** on **4 nodes × 1 GPU each** via `sbatch scripts/train.sh <N>` (see [Training](#training-any-n-gaussian-model)), **or download pretrained checkpoints** from [`MODEL_ZOO.md`](MODEL_ZOO.md).
+4. **Evaluate** on `k400`, `ssv2`, `ucf101`, `davis`, or `uvg` via `sbatch scripts/eval.sh` (or `bash scripts/eval.sh`).
+5. **Run 4 / 6 / 8-bit Vecchia covariate PTQ** via `sbatch scripts/eval_quant_vecchia.sh` (or `bash scripts/eval_quant_vecchia.sh`).
 
 ## Environment
 
@@ -125,45 +133,39 @@ bash scripts/download_davis_fullres.sh ./data/DAVIS --2016  # DAVIS 2016 1080p
 
 Primary paper configs are provided under `cfgs/` for `N ∈ {250, 500, 750, 1000, 2000, 3000}`
 Gaussians per frame (8-frame clips, 256×256, factorized ST encoder + 4-layer decoder with
-skip connections and adaptive covariance regularization).
+skip connections, adaptive covariance regularization, FP16 AMP, and `allow_tf32: false` for
+cross-GPU reproducibility).
 
-You can train any of the 6 preset counts **or any arbitrary `N`** using `scripts/train.sh`
-or `run_trainer.py --num-points <N>`:
+**Distributed setup:** Training always uses **4 nodes with 1 GPU per node** (`--nodes=4`,
+`--ntasks-per-node=1`, `--gpus-per-node=1`, world size = 4, global `batch_size = 32` ->
+8 clips per GPU). `scripts/train.sh` enforces this 4-node × 1-GPU topology by default and
+automatically activates the `gihnerv` conda environment (override with `CONDA_ENV=...`).
+
+You can train any of the 6 preset counts **or any arbitrary `N`** via SLURM:
 
 ```bash
-# Train any preset N in {250, 500, 750, 1000, 2000, 3000} (single node, all visible GPUs)
-bash scripts/train.sh 2000
-
-# Train any custom Gaussian count (e.g. N=1500 or N=4000)
-bash scripts/train.sh 1500
-bash scripts/train.sh 4000 --save-path save_v3/hypergs_4000p
-
-# Quick 1-epoch smoke test saving to a custom directory
-bash scripts/train.sh 250 --max-epoch 1 --save-path save_v3/smoke_250p
-
-# Multi-node SLURM (4× A100, 1 task per node, as used in the paper; adjust
-# --constraint=v100 / --cpus-per-task in scripts/train.sh if running on V100s)
+# Train any preset N in {250, 500, 750, 1000, 2000, 3000} (4 nodes x 1 GPU each)
+sbatch scripts/train.sh 500
+sbatch scripts/train.sh 1000
 sbatch scripts/train.sh 2000
 sbatch scripts/train.sh 3000 --wandb-upload
+
+# Train any custom Gaussian count (e.g. N=1500 or N=4000; automatically updates
+# gaussian_net.num_points, num_token_layer, and save_path)
+sbatch scripts/train.sh 1500
+sbatch scripts/train.sh 4000 --save-path save_v3/hypergs_4000p
+
+# Quick 1-epoch verification run (4 nodes x 1 GPU each)
+sbatch scripts/train.sh 250 --max-epoch 1 --save-path save_v3/smoke_250p
 ```
 
-Or invoke `run_trainer.py` directly:
-
-```bash
-# Using a preset config
-python run_trainer.py \
-    --cfg cfgs/hypernet_gaussian_v3_kinetics_b32_2000p_ps16_enc2_dec4_skip_adaptive.yaml
-
-# Overriding to any custom N (automatically updates gaussian_net.num_points,
-# num_token_layer, and save_path)
-python run_trainer.py \
-    --cfg cfgs/hypernet_gaussian_v3_kinetics_b32_2000p_ps16_enc2_dec4_skip_adaptive.yaml \
-    --num-points 1500
-```
-
-> **Note:** For `N ≥ 3000`, `scripts/train.sh` starts from the relaxed adaptive
-> regularization config
-> (`cfgs/hypernet_gaussian_v3_kinetics_b32_3000p_ps16_enc2_dec4_skip_adaptive_relaxed.yaml`).
+> **Notes:**
+> - For `N ≥ 3000`, `scripts/train.sh` starts from the relaxed adaptive regularization
+>   config (`cfgs/hypernet_gaussian_v3_kinetics_b32_3000p_ps16_enc2_dec4_skip_adaptive_relaxed.yaml`).
+> - Adjust `#SBATCH --constraint` (e.g. `a100` or `v100`) and `--cpus-per-task` in
+>   `scripts/train.sh` for your SLURM cluster.
+> - For local single-GPU debugging only, you can bypass the 4-node check with
+>   `ALLOW_NON_4NODE=1 bash scripts/train.sh 250 --max-epoch 1 --save-path save_v3/debug`.
 
 ## Pretrained Models
 
