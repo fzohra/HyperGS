@@ -15,7 +15,7 @@ This release provides everything needed to:
 
 | Path | Contents |
 | --- | --- |
-| `MODEL_ZOO.md` | Downloadable pretrained checkpoints (`N ∈ {500, 1000, 2000, 3000}`) with Google Drive links and reference metrics |
+| `MODEL_ZOO.md` | Downloadable pretrained checkpoints (`N ∈ {500, 1000, 2000, 3000}`) with Google Drive links |
 | `run_trainer.py` | Training entry point (`--cfg <yaml> [--num-points N]`) |
 | `eval_video.py` | Unified evaluation for `k400`, `ssv2`, `ucf101`, `davis`, `uvg` (256×256, `--render_size`, `--patch_grid`, LPIPS/rFID/temporal metrics) |
 | `run_eval.py` | Distributed dataset evaluator using `cfgs/eval/*.yaml` overrides |
@@ -167,7 +167,7 @@ python run_trainer.py \
 
 ## Pretrained Models
 
-Pretrained checkpoints for `N ∈ {500, 1000, 2000, 3000}` Gaussians/frame (trained 400 epochs on Kinetics-400) are available for download in [`MODEL_ZOO.md`](MODEL_ZOO.md) with Google Drive links, `gdown` commands, and reference metrics.
+Pretrained checkpoints for `N ∈ {500, 1000, 2000, 3000}` Gaussians/frame (trained 400 epochs on Kinetics-400) are available for download in [`MODEL_ZOO.md`](MODEL_ZOO.md) with Google Drive links and `gdown` commands.
 
 ## Dataset Evaluation (K400, SSv2, UCF-101, DAVIS, UVG)
 
