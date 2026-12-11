@@ -78,30 +78,38 @@ All commands are run from the repository root.
 | DAVIS 2016 / 2017 | zero-shot eval | `datasets/annotations/davis/davis.csv` |
 | UVG (1080p, 120 fps) | zero-shot eval | `datasets/annotations/uvg/uvg.csv` |
 
-Rewrite the path prefixes in the annotation CSVs to match where the datasets live on your
-machine using `tools/remap_annotation_paths.py` (every user-modifiable path in `cfgs/*.yaml`,
-`cfgs/eval/*.yaml`, `scripts/*.sh`, and `eval_video.py` is also marked with a
-`# NOTE (new users):` comment):
+Each annotation CSV stores one absolute video (or frame-directory) path per line.
+Before training or evaluating on a new machine, inspect the existing root prefix in each
+CSV (e.g. `head -n 1 datasets/annotations/<dataset>/*.csv`) and rewrite it to your local
+dataset directory using `tools/remap_annotation_paths.py` (pass `--dry-run` first to
+preview the changes). Every user-modifiable path in `cfgs/*.yaml`, `cfgs/eval/*.yaml`,
+`scripts/*.sh`, and `eval_video.py` is also marked with a `# NOTE (new users):` comment.
 
 ```bash
+# General usage: replace <OLD_DATASET_ROOT> (from the CSV) with your local dataset path
 python tools/remap_annotation_paths.py \
-    --old /ibex/project/c2104/datasets/Kinetics-400 --new /path/to/Kinetics-400 \
+    --old /existing/prefix/in/csv --new /path/to/your/dataset \
+    datasets/annotations/<dataset>/*.csv
+
+# Example for each dataset (replace /old/path/to/... with the prefix in the corresponding CSV):
+python tools/remap_annotation_paths.py \
+    --old /old/path/to/Kinetics-400 --new /path/to/Kinetics-400 \
     datasets/annotations/k400/*.csv
 
 python tools/remap_annotation_paths.py \
-    --old /ibex/ai/reference/CV/action-recognition/sthv2/raw_data/videos --new /path/to/ssv2/videos \
+    --old /old/path/to/ssv2/videos --new /path/to/ssv2/videos \
     datasets/annotations/ssv2/*.csv
 
 python tools/remap_annotation_paths.py \
-    --old /ibex/ai/project/c2051/hyper4dgs/data/ucf101 --new /path/to/ucf101 \
+    --old /old/path/to/ucf101 --new /path/to/ucf101 \
     datasets/annotations/ucf101/*.csv
 
 python tools/remap_annotation_paths.py \
-    --old /ibex/project/c2262/NeRV-LLM/data/DAVIS --new /path/to/DAVIS \
+    --old /old/path/to/DAVIS --new /path/to/DAVIS \
     datasets/annotations/davis/*.csv
 
 python tools/remap_annotation_paths.py \
-    --old /ibex/project/c2051/hyper4dgs/data/UVG --new /path/to/UVG \
+    --old /old/path/to/UVG --new /path/to/UVG \
     datasets/annotations/uvg/*.csv
 ```
 

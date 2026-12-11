@@ -6,8 +6,8 @@ Use this to point them at wherever the datasets live on your machine.
 
 Example:
     python tools/remap_annotation_paths.py \
-        --old /ibex/project/c2104/datasets/Kinetics-400 \
-        --new /data/kinetics400 \
+        --old /old/path/to/Kinetics-400 \
+        --new /path/to/Kinetics-400 \
         datasets/annotations/k400/*.csv
 """
 import argparse
