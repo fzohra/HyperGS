@@ -1,0 +1,3 @@
+entity: <your-wandb-entity>
+project: <your-wandb-project>
+api_key: <your-wandb-api-key>

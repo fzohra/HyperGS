@@ -1,0 +1,13 @@
+test_dataset:
+  name: base_image_dataset
+  args:
+    {
+      # NOTE (new users): Update cluster frame-directory paths inside this CSV with
+      # `python tools/remap_annotation_paths.py` (see README.md), or point anno_path to your own CSV.
+      anno_path: "datasets/annotations/davis/davis.csv",
+      num_frm_input: 8,
+      resize: 256,
+    }
+  loader:
+    batch_size: 32
+    num_workers: 8

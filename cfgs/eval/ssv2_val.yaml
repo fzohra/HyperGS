@@ -1,0 +1,18 @@
+test_dataset:
+  name: vidrec_dataset
+  args:
+    videoset:
+      name: kinetics
+      args:
+        {
+          # NOTE (new users): Update cluster video paths inside this CSV with
+          # `python tools/remap_annotation_paths.py` (see README.md), or point anno_path to your own CSV.
+          anno_path: "datasets/annotations/ssv2/ssv2_val.csv",
+          mode: "test",
+          num_frm_input: 8,
+          augment: "none",
+          resize: 256,
+        }
+  loader:
+    batch_size: 32
+    num_workers: 8

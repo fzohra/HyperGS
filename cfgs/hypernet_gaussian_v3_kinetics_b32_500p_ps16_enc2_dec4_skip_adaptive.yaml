@@ -1,0 +1,78 @@
+trainer: hypernet_gaussian_trainer 
+# NOTE (new users): Directory where checkpoints and logs are saved (override with --save-path).
+save_path: save_v3/hypernet_gaussian_v3_kinetics_f8_bs32_ps16_dim768_500p_enc2_dec4_skip_adaptive_reg
+
+train_dataset:
+  name: vidrec_dataset
+  args:
+    videoset:
+      name: kinetics
+      # NOTE (new users): Update the cluster video paths inside this CSV using
+      # `python tools/remap_annotation_paths.py` (see README.md), or point anno_path to your own CSV.
+      args: {anno_path: 'datasets/annotations/k400/k400_train_25per_class.csv',  mode: 'train', num_frm_input: 8, scaleup_rate: 1, augment: 'random_crop', resize: 256} 
+  loader:
+    batch_size: 32
+    num_workers: 8
+
+test_dataset:
+  name: vidrec_dataset
+  args:
+    videoset:
+      name: kinetics
+      # NOTE (new users): Update the cluster video paths inside this CSV using
+      # `python tools/remap_annotation_paths.py` (see README.md), or point anno_path to your own CSV.
+      args: {anno_path: 'datasets/annotations/k400/k400_val_25per_class.csv', mode: 'test', num_frm_input: 8, scaleup_rate: 1, augment: 'none', resize: 256} 
+  loader:
+    batch_size: 32
+    num_workers: 8
+
+model:
+  name: hypernet_gaussian_v3
+  args:
+    tokenizer:
+      name: vidrec_tokenizer
+      args: {input_size: 256, patch_size: 16, tubelet_size: 1, dim: 768, num_frm_input: 8, padding: 0, apply_pos_embed: true}
+    gaussian_net:
+      name: gaussian_image_rs
+      args: {num_points: 500, H: 256, W: 256, T: 1, BLOCK_H: 16, BLOCK_W: 16, device: 'cuda'}
+    num_token_layer: [500]
+    transformer_encoder:
+      name: transformer_encoder
+      args: {dim: 768, depth: 6, n_head: 12, head_dim: 64, ff_dim: 2800}
+    encoder_depth: 2
+    decoder_depth: 4
+    num_frames: 8
+    encoder_type: factorized_st
+    use_rope_decoder: false
+    use_skip_connection: true
+    grid_size: [16, 16]
+
+amp:
+  enabled: true
+  dtype: float16
+
+covariance_regularization:
+  enabled: true
+  adaptive: true
+  erank_weight: 0.01
+  min_erank: 1.05
+  scale_weight: 0.01
+  max_scale: 32.0
+  decay_scale_weight: false
+  ema_momentum: 0.99
+  erank_floor: 1.005
+  scale_ceiling: 80.0
+
+optimizer:
+  name: lamb
+  args: {lr: 1.e-3}
+max_epoch: 400
+
+lr_schedule:
+  schedule: cosine
+  warmup_epochs: 0
+  min_lr_ratio: 0.1
+
+save_epoch: 50
+eval_epoch: 10
+vis_epoch: 10
