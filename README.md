@@ -1,8 +1,7 @@
 # HyperGS: Fast and Generalizable Gaussian Video Representation
 
-**AAAI 2027** · [Paper (arXiv)](https://arxiv.org/abs/2607.11500) · [PDF](https://arxiv.org/pdf/2607.11500) · [Model Zoo](MODEL_ZOO.md)
+**AAAI 2027** · [Paper (arXiv)](https://arxiv.org/abs/2607.11500) · [Model Zoo](MODEL_ZOO.md)
 
-*Fatimah Zohra, Chen Zhao, Shuming Liu, Yahya Al Malallah, Bernard Ghanem*
 
 A transformer based feed-forward network (`hypernet_gaussian_v3`) that predicts per-frame 2D Gaussian
 representations of a video clip in a single forward pass.
